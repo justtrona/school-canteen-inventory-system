@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Head } from "@inertiajs/react";
 
@@ -14,6 +13,7 @@ import "../../../../css/payments.css";
 export default function Index({
     summary = {},
     payments = {},
+    paymentMethods = [],
     filters = {},
 }) {
     const filterControls = usePaymentFilters(filters);
@@ -40,6 +40,7 @@ export default function Index({
 
                     <PaymentsTable
                         payments={payments}
+                        paymentMethods={paymentMethods}
                         filterControls={filterControls}
                     />
                 </main>

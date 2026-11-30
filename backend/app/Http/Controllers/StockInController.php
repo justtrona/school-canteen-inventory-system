@@ -6,6 +6,8 @@ use App\Models\Product;
 use App\Models\StockInReceipt;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Services\InventoryCostingService;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,46 +17,9 @@ use Inertia\Response;
 
 class StockInController extends Controller
 {
-    private function toCents(string $amount): int
-    {
-        $parts = explode('.', $amount, 2);
-
-        $whole = (int) $parts[0];
-
-        $fraction = str_pad(
-            $parts[1] ?? '',
-            2,
-            '0',
-            STR_PAD_RIGHT
-        );
-
-        return ($whole * 100) + (int) $fraction;
-    }
-
-    private function toThousandths(string $quantity): int
-    {
-        $parts = explode('.', $quantity, 2);
-
-        $whole = (int) $parts[0];
-
-        $fraction = str_pad(
-            $parts[1] ?? '',
-            3,
-            '0',
-            STR_PAD_RIGHT
-        );
-
-        return ($whole * 1000) + (int) $fraction;
-    }
-
-    private function formatQuantity(int $quantity): string
-    {
-        return number_format(
-            $quantity / 1000,
-            3,
-            '.',
-            ''
-        );
+    public function __construct(
+        private readonly InventoryCostingService $inventoryCostingService
+    ) {
     }
 
     public function index(Request $request): Response
@@ -155,7 +120,7 @@ class StockInController extends Controller
             'reference_number' => [
                 'nullable',
                 'string',
-                'max:100',
+                'max:50',
             ],
             'received_at' => [
                 'required',
@@ -201,20 +166,20 @@ class StockInController extends Controller
                 ]);
             }
 
-            $unitCostCents = $this->toCents(
+            $incomingUnitCost = BigDecimal::of(
                 (string) $validated['unit_cost']
-            );
+            )->toScale(2);
 
-            $sellingPriceCents = $this->toCents(
+            $sellingPrice = BigDecimal::of(
                 (string) $product->price
             );
 
-            if ($unitCostCents > $sellingPriceCents) {
+            if ($incomingUnitCost->isGreaterThan($sellingPrice)) {
                 throw ValidationException::withMessages([
                     'unit_cost' =>
                         'Supplier unit cost cannot exceed the product selling price of ₱' .
                         number_format(
-                            $sellingPriceCents / 100,
+                            (float) (string) $sellingPrice,
                             2
                         ) .
                         '. Please update the product selling price first.',
@@ -237,55 +202,64 @@ class StockInController extends Controller
                 }
             }
 
-            $quantityBefore = $this->toThousandths(
-                (string) $product->quantity
-            );
-
-            $quantityChange = $this->toThousandths(
+            $incomingQuantity = BigDecimal::of(
                 (string) $validated['quantity']
+            )->toScale(3);
+
+            $quantityBefore = BigDecimal::of(
+                (string) $product->quantity
+            )->toScale(3);
+
+            $quantityAfter = $quantityBefore->plus(
+                $incomingQuantity
             );
 
-            $quantityAfter =
-                $quantityBefore + $quantityChange;
-
-            if ($quantityAfter > 999999999999) {
+            if (
+                $quantityAfter->isGreaterThan(
+                    '999999999.999'
+                )
+            ) {
                 throw ValidationException::withMessages([
                     'quantity' =>
                         'Stock In would exceed the maximum inventory quantity.',
                 ]);
             }
 
+            $costing = $this->inventoryCostingService
+                ->calculateStockIn(
+                    (string) $quantityBefore,
+                    $product->average_cost,
+                    (string) $incomingQuantity,
+                    (string) $incomingUnitCost
+                );
+
             if (
-                $quantityChange >
-                intdiv(PHP_INT_MAX - 500, $unitCostCents)
+                BigDecimal::of($costing['total_cost'])
+                    ->isGreaterThan('9999999999999999.99')
             ) {
-                throw ValidationException::withMessages([
-                    'quantity' =>
-                        'The total stock cost exceeds the supported limit.',
-                ]);
-            }
-
-            $totalCostNumerator =
-                $quantityChange * $unitCostCents;
-
-            $totalCostCents = intdiv(
-                $totalCostNumerator + 500,
-                1000
-            );
-
-            if ($totalCostCents > 999999999999999999) {
                 throw ValidationException::withMessages([
                     'quantity' =>
                         'The total stock cost exceeds the maximum supported amount.',
                 ]);
             }
 
-            $totalCost = number_format(
-                $totalCostCents / 100,
-                2,
-                '.',
-                ''
+            $referenceNumber = trim(
+                (string) (
+                    $validated['reference_number'] ?? ''
+                )
             );
+
+            if (
+                $referenceNumber !== '' &&
+                StockInReceipt::query()
+                    ->where('reference_number', $referenceNumber)
+                    ->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'reference_number' =>
+                        'This reference number is already in use.',
+                ]);
+            }
 
             $movement = new StockMovement();
 
@@ -294,24 +268,30 @@ class StockInController extends Controller
             $movement->type = 'stock_in';
 
             $movement->quantity_change =
-                $this->formatQuantity($quantityChange);
+                $costing['quantity_change'];
 
             $movement->quantity_before =
-                $this->formatQuantity($quantityBefore);
+                $costing['quantity_before'];
 
             $movement->quantity_after =
-                $this->formatQuantity($quantityAfter);
+                $costing['quantity_after'];
+
+            $movement->unit_cost =
+                $costing['unit_cost'];
+
+            $movement->total_cost =
+                $costing['total_cost'];
+
+            $movement->average_cost_before =
+                $costing['average_cost_before'];
+
+            $movement->average_cost_after =
+                $costing['average_cost_after'];
 
             $movement->reason =
                 $validated['notes'] ?? null;
 
             $movement->save();
-
-            $referenceNumber = trim(
-                (string) (
-                    $validated['reference_number'] ?? ''
-                )
-            );
 
             if ($referenceNumber === '') {
                 $referenceNumber =
@@ -336,20 +316,22 @@ class StockInController extends Controller
                 $validated['received_at'];
 
             $receipt->unit_cost =
-                number_format(
-                    $unitCostCents / 100,
-                    2,
-                    '.',
-                    ''
-                );
+                (string) $incomingUnitCost;
 
             $receipt->total_cost =
-                $totalCost;
+                $costing['total_cost'];
 
             $receipt->save();
 
+            $movement->reference_type = 'stock_in_receipt';
+            $movement->reference_id = $receipt->id;
+            $movement->save();
+
             $product->quantity =
-                $this->formatQuantity($quantityAfter);
+                $costing['quantity_after'];
+
+            $product->average_cost =
+                $costing['average_cost_after'];
 
             $product->save();
         }, 3);

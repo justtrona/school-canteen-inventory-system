@@ -14,7 +14,9 @@ class OrderItem extends Model
         'product_sku',
         'quantity',
         'unit_price',
+        'unit_cost',
         'subtotal',
+        'total_cost',
     ];
 
     protected function casts(): array
@@ -22,7 +24,9 @@ class OrderItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
+            'unit_cost' => 'decimal:6',
             'subtotal' => 'decimal:2',
+            'total_cost' => 'decimal:2',
         ];
     }
 

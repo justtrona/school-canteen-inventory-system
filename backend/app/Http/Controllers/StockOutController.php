@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Services\InventoryCostingService;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,8 @@ class StockOutController extends Controller
 
     private const MAX_QUANTITY_MILLI = 999999999999;
 
+    private const MAX_TOTAL_COST = '9999999999999999.99';
+
     private const REASONS = [
         'damaged',
         'expired',
@@ -40,6 +44,11 @@ class StockOutController extends Controller
         'inventory_correction' => 'Inventory Correction',
         'other' => 'Other',
     ];
+
+    public function __construct(
+        private readonly InventoryCostingService $inventoryCosting
+    ) {
+    }
 
     public function index(Request $request): Response
     {
@@ -246,20 +255,32 @@ class StockOutController extends Controller
                 ]);
             }
 
-            $afterMilli =
-                $beforeMilli - $releasedMilli;
-
-            $before = $this->fromMilli(
-                $beforeMilli
-            );
-
-            $change = $this->fromMilli(
+            $releasedQuantity = $this->fromMilli(
                 $releasedMilli
             );
 
-            $after = $this->fromMilli(
-                $afterMilli
-            );
+            $costing = $this->inventoryCosting
+                ->calculateStockOut(
+                    (string) $product->quantity,
+                    $product->average_cost !== null
+                        ? (string) $product->average_cost
+                        : null,
+                    $releasedQuantity
+                );
+
+            if (
+                $costing['total_cost'] !== null &&
+                BigDecimal::of(
+                    $costing['total_cost']
+                )->isGreaterThan(
+                    BigDecimal::of(self::MAX_TOTAL_COST)
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'quantity' =>
+                        'The total stock-out cost exceeds the allowed limit.',
+                ]);
+            }
 
             $reason = self::REASON_LABELS[
                 $validated['reason']
@@ -273,16 +294,42 @@ class StockOutController extends Controller
                 $reason .= ' - ' . $remarks;
             }
 
-            $product->quantity = $after;
+            $product->quantity =
+                $costing['quantity_after'];
+
+            $product->average_cost =
+                $costing['average_cost_after'];
+
             $product->save();
 
             StockMovement::create([
                 'product_id' => $product->id,
+
                 'user_id' => auth()->id(),
+
                 'type' => 'stock_out',
-                'quantity_change' => '-' . $change,
-                'quantity_before' => $before,
-                'quantity_after' => $after,
+
+                'quantity_change' =>
+                    $costing['quantity_change'],
+
+                'quantity_before' =>
+                    $costing['quantity_before'],
+
+                'quantity_after' =>
+                    $costing['quantity_after'],
+
+                'unit_cost' =>
+                    $costing['unit_cost'],
+
+                'total_cost' =>
+                    $costing['total_cost'],
+
+                'average_cost_before' =>
+                    $costing['average_cost_before'],
+
+                'average_cost_after' =>
+                    $costing['average_cost_after'],
+
                 'reason' => $reason,
             ]);
         }, 3);

@@ -16,6 +16,7 @@ use App\Http\Controllers\CashierOrderController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SalesController;
+use App\Http\Controllers\CapitalController;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -153,6 +154,16 @@ Route::middleware(['auth', 'active'])->group(function () {
             'index'
         ])->name('inventory.stock-history.index');
 
+        Route::get('/capital', [
+            CapitalController::class,
+            'index'
+        ])->name('capital.index');
+
+        Route::get('/capital/{product}', [
+            CapitalController::class,
+            'show'
+        ])->whereNumber('product')->name('capital.show');
+
         Route::get('/pos', [
             POSController::class,
             'index'
@@ -172,6 +183,11 @@ Route::middleware(['auth', 'active'])->group(function () {
             PaymentController::class,
             'index'
         ])->name('payments.index');
+
+        Route::get('/payments/{payment}', [
+            PaymentController::class,
+            'show'
+        ])->whereNumber('payment')->name('payments.show');
 
         Route::get('/sales', [
             SalesController::class,

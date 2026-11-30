@@ -4,33 +4,59 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Http\JsonResponse;
 
 class CashierOrderController extends Controller
 {
     public function index(Request $request): Response
     {
         $validated = $request->validate([
-            'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', 'in:all,pending,completed,cancelled,voided'],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'search' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'status' => [
+                'nullable',
+                'in:all,pending,completed,cancelled,voided',
+            ],
+
+            'date_from' => [
+                'nullable',
+                'date_format:Y-m-d',
+            ],
+
+            'date_to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:date_from',
+            ],
         ]);
 
         $cashierId = $request->user()->id;
 
-        $search = trim($validated['search'] ?? '');
-        $status = $validated['status'] ?? 'all';
-        $dateFrom = $validated['date_from'] ?? null;
-        $dateTo = $validated['date_to'] ?? null;
+        $search = trim(
+            $validated['search'] ?? ''
+        );
+
+        $status =
+            $validated['status'] ?? 'all';
+
+        $dateFrom =
+            $validated['date_from'] ?? null;
+
+        $dateTo =
+            $validated['date_to'] ?? null;
 
         $baseQuery = Order::query()
             ->where('user_id', $cashierId);
 
         $stats = [
-            'total_orders' => (clone $baseQuery)->count(),
+            'total_orders' => (clone $baseQuery)
+                ->count(),
 
             'completed_orders' => (clone $baseQuery)
                 ->where('status', 'completed')
@@ -54,44 +80,86 @@ class CashierOrderController extends Controller
         ];
 
         $orders = (clone $baseQuery)
+            ->select([
+                'id',
+                'transaction_number',
+                'user_id',
+                'subtotal',
+                'discount_amount',
+                'total_amount',
+                'status',
+                'completed_at',
+                'notes',
+                'created_at',
+                'updated_at',
+            ])
             ->with([
                 'payments:id,order_id,payment_method,amount,status',
             ])
             ->withCount('items')
-            ->withSum('items as total_quantity', 'quantity')
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(
-                    'transaction_number',
-                    'like',
-                    '%' . $search . '%'
-                );
-            })
-            ->when($status !== 'all', function ($query) use ($status) {
-                $query->where('status', $status);
-            })
-            ->when($dateFrom, function ($query) use ($dateFrom) {
-                $query->whereDate('created_at', '>=', $dateFrom);
-            })
-            ->when($dateTo, function ($query) use ($dateTo) {
-                $query->whereDate('created_at', '<=', $dateTo);
-            })
+            ->withSum(
+                'items as total_quantity',
+                'quantity'
+            )
+            ->when(
+                $search !== '',
+                function ($query) use ($search) {
+                    $query->where(
+                        'transaction_number',
+                        'like',
+                        '%' . $search . '%'
+                    );
+                }
+            )
+            ->when(
+                $status !== 'all',
+                function ($query) use ($status) {
+                    $query->where(
+                        'status',
+                        $status
+                    );
+                }
+            )
+            ->when(
+                $dateFrom,
+                function ($query) use ($dateFrom) {
+                    $query->whereDate(
+                        'created_at',
+                        '>=',
+                        $dateFrom
+                    );
+                }
+            )
+            ->when(
+                $dateTo,
+                function ($query) use ($dateTo) {
+                    $query->whereDate(
+                        'created_at',
+                        '<=',
+                        $dateTo
+                    );
+                }
+            )
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
-        return Inertia::render('Cashier/Orders/Orders', [
-            'orders' => $orders,
+        return Inertia::render(
+            'Cashier/Orders/Orders',
+            [
+                'orders' => $orders,
 
-            'stats' => $stats,
+                'stats' => $stats,
 
-            'filters' => [
-                'search' => $search,
-                'status' => $status,
-                'date_from' => $dateFrom,
-                'date_to' => $dateTo,
-            ],
-        ]);
+                'filters' => [
+                    'search' => $search,
+                    'status' => $status,
+                    'date_from' => $dateFrom,
+                    'date_to' => $dateTo,
+                ],
+            ]
+        );
     }
 
     public function show(
@@ -99,19 +167,93 @@ class CashierOrderController extends Controller
         Order $order
     ): JsonResponse {
         abort_unless(
-            (int) $order->user_id === (int) $request->user()->id,
+            (int) $order->user_id ===
+                (int) $request->user()->id,
             403,
             'You are not authorized to view this order.'
         );
 
         $order->load([
-            'items',
+            'items' => function ($query) {
+                $query->select([
+                    'id',
+                    'order_id',
+                    'product_id',
+                    'product_name',
+                    'product_sku',
+                    'quantity',
+                    'unit_price',
+                    'subtotal',
+                    'created_at',
+                    'updated_at',
+                ]);
+            },
+
             'payments',
+
             'user:id,name',
         ]);
 
+        $items = $order->items
+            ->map(function ($item) {
+                return [
+                    'id' => $item->id,
+
+                    'order_id' => $item->order_id,
+
+                    'product_id' => $item->product_id,
+
+                    'product_name' => $item->product_name,
+
+                    'product_sku' => $item->product_sku,
+
+                    'quantity' => $item->quantity,
+
+                    'unit_price' => $item->unit_price,
+
+                    'subtotal' => $item->subtotal,
+
+                    'created_at' => $item->created_at,
+
+                    'updated_at' => $item->updated_at,
+                ];
+            })
+            ->values();
+
         return response()->json([
-            'order' => $order,
+            'order' => [
+                'id' => $order->id,
+
+                'transaction_number' =>
+                    $order->transaction_number,
+
+                'user_id' => $order->user_id,
+
+                'subtotal' => $order->subtotal,
+
+                'discount_amount' =>
+                    $order->discount_amount,
+
+                'total_amount' =>
+                    $order->total_amount,
+
+                'status' => $order->status,
+
+                'completed_at' =>
+                    $order->completed_at,
+
+                'notes' => $order->notes,
+
+                'created_at' => $order->created_at,
+
+                'updated_at' => $order->updated_at,
+
+                'items' => $items,
+
+                'payments' => $order->payments,
+
+                'user' => $order->user,
+            ],
         ]);
     }
 }

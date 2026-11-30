@@ -15,6 +15,10 @@ class StockMovement extends Model
         'quantity_change',
         'quantity_before',
         'quantity_after',
+        'unit_cost',
+        'total_cost',
+        'average_cost_before',
+        'average_cost_after',
         'reference_type',
         'reference_id',
         'reason',
@@ -26,6 +30,10 @@ class StockMovement extends Model
             'quantity_change' => 'decimal:3',
             'quantity_before' => 'decimal:3',
             'quantity_after' => 'decimal:3',
+            'unit_cost' => 'decimal:6',
+            'total_cost' => 'decimal:2',
+            'average_cost_before' => 'decimal:6',
+            'average_cost_after' => 'decimal:6',
             'reference_id' => 'integer',
         ];
     }

@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Link, usePage } from "@inertiajs/react";
 
@@ -13,6 +12,7 @@ import {
     ShoppingCart,
     ClipboardList,
     CreditCard,
+    Wallet,
     ChartNoAxesColumnIncreasing,
     Boxes,
     ChartPie,
@@ -31,7 +31,6 @@ export default function Sidebar() {
     const isSuperadmin = user?.role === "superadmin";
     const isCashier = user?.role === "cashier";
 
-    //cashier
     const cashierMenuItems = [
         {
             section: "MAIN",
@@ -131,6 +130,11 @@ export default function Sidebar() {
                     icon: CreditCard,
                 },
                 {
+                    name: "Capital Management",
+                    path: "/capital",
+                    icon: Wallet,
+                },
+                {
                     name: "Sales",
                     path: "/sales",
                     icon: ChartNoAxesColumnIncreasing,
@@ -183,7 +187,6 @@ export default function Sidebar() {
         },
     ];
 
-    //cashier
     const selectedMenuItems = isCashier
         ? cashierMenuItems
         : menuItems;

@@ -1,6 +1,8 @@
-
 import React from "react";
-import { ReceiptText } from "lucide-react";
+import {
+    ReceiptText,
+    AlertCircle,
+} from "lucide-react";
 
 import SalesFilters from "./SalesFilters.jsx";
 import SalesPagination from "./SalesPagination.jsx";
@@ -11,6 +13,45 @@ import {
     formatNumber,
     formatPaymentMethods,
 } from "../Utils/formatters.js";
+
+function isValidNumber(value) {
+    return (
+        value !== null &&
+        value !== undefined &&
+        value !== "" &&
+        Number.isFinite(Number(value))
+    );
+}
+
+function formatFinancialValue(value) {
+    return isValidNumber(value)
+        ? formatCurrency(value)
+        : "N/A";
+}
+
+function formatPercentage(value) {
+    return isValidNumber(value)
+        ? `${Number(value).toFixed(2)}%`
+        : "N/A";
+}
+
+function getProfitClass(value) {
+    if (!isValidNumber(value)) {
+        return "sales-value-unavailable";
+    }
+
+    const amount = Number(value);
+
+    if (amount > 0) {
+        return "sales-value-positive";
+    }
+
+    if (amount < 0) {
+        return "sales-value-negative";
+    }
+
+    return "sales-value-default";
+}
 
 export default function SalesTable({
     sales = {},
@@ -24,14 +65,19 @@ export default function SalesTable({
             <div className="sales-records-header">
                 <div>
                     <h2>Sales Records</h2>
+
                     <p>
-                        Monitor completed sales and
-                        canteen transaction activity.
+                        Monitor completed transactions,
+                        sales revenue, and profitability
+                        within the selected reporting period.
                     </p>
                 </div>
 
                 <span className="sales-record-count">
-                    {formatNumber(total)} Sales
+                    {formatNumber(total)}{" "}
+                    {Number(total) === 1
+                        ? "Sale"
+                        : "Sales"}
                 </span>
             </div>
 
@@ -50,8 +96,8 @@ export default function SalesTable({
 
                     <p>
                         {filterControls.hasActiveFilters
-                            ? "No sales match your current filters."
-                            : "Completed and paid transactions will appear here once sales are recorded."}
+                            ? "No sales match your current search."
+                            : "No completed and paid transactions were recorded during the selected reporting period."}
                     </p>
                 </div>
             ) : (
@@ -63,49 +109,126 @@ export default function SalesTable({
                                     <th>Transaction Number</th>
                                     <th>Date &amp; Time</th>
                                     <th>Processed By</th>
-                                    <th>Items</th>
+                                    <th>Items Sold</th>
                                     <th>Payment Method</th>
-                                    <th>Total Amount</th>
+                                    <th>Total Revenue</th>
+                                    <th>COGS</th>
+                                    <th>Gross Profit</th>
+                                    <th>Profit Margin</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                {records.map((sale) => (
-                                    <tr key={sale.id}>
-                                        <td className="sales-transaction-number">
-                                            {sale.transaction_number}
-                                        </td>
+                                {records.map((sale) => {
+                                    const hasCompleteCost =
+                                        sale.has_complete_cost !== false &&
+                                        isValidNumber(
+                                            sale.cost_of_goods_sold
+                                        );
 
-                                        <td>
-                                            {formatDateTime(
-                                                sale.completed_at ??
-                                                    sale.created_at
-                                            )}
-                                        </td>
+                                    const grossProfit =
+                                        hasCompleteCost
+                                            ? sale.gross_profit
+                                            : null;
 
-                                        <td>
-                                            {sale.cashier}
-                                        </td>
+                                    const profitMargin =
+                                        hasCompleteCost
+                                            ? sale.gross_profit_margin
+                                            : null;
 
-                                        <td>
-                                            {formatNumber(
-                                                sale.items_count
-                                            )}
-                                        </td>
+                                    return (
+                                        <tr key={sale.id}>
+                                            <td className="sales-transaction-number">
+                                                <div className="sales-transaction-info">
+                                                    <span>
+                                                        {sale.transaction_number}
+                                                    </span>
 
-                                        <td>
-                                            {formatPaymentMethods(
-                                                sale.payment_methods
-                                            )}
-                                        </td>
+                                                    {!hasCompleteCost && (
+                                                        <span
+                                                            className="sales-incomplete-cost-label"
+                                                            title="This transaction has incomplete inventory costing information."
+                                                        >
+                                                            <AlertCircle
+                                                                size={12}
+                                                                strokeWidth={1.8}
+                                                                aria-hidden="true"
+                                                            />
 
-                                        <td className="sales-amount">
-                                            {formatCurrency(
-                                                sale.total_amount
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
+                                                            Incomplete costing
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                {formatDateTime(
+                                                    sale.completed_at ??
+                                                        sale.created_at
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                {sale.cashier ??
+                                                    "Unknown"}
+                                            </td>
+
+                                            <td className="sales-quantity-cell">
+                                                {formatNumber(
+                                                    sale.total_quantity ??
+                                                        sale.items_count ??
+                                                        0
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                {formatPaymentMethods(
+                                                    sale.payment_methods
+                                                )}
+                                            </td>
+
+                                            <td className="sales-amount">
+                                                {formatFinancialValue(
+                                                    sale.total_amount
+                                                )}
+                                            </td>
+
+                                            <td
+                                                className={`sales-cost-amount ${
+                                                    !hasCompleteCost
+                                                        ? "sales-value-unavailable"
+                                                        : ""
+                                                }`}
+                                            >
+                                                {hasCompleteCost
+                                                    ? formatFinancialValue(
+                                                          sale.cost_of_goods_sold
+                                                      )
+                                                    : "N/A"}
+                                            </td>
+
+                                            <td
+                                                className={`sales-profit-amount ${getProfitClass(
+                                                    grossProfit
+                                                )}`}
+                                            >
+                                                {formatFinancialValue(
+                                                    grossProfit
+                                                )}
+                                            </td>
+
+                                            <td
+                                                className={`sales-profit-margin ${getProfitClass(
+                                                    profitMargin
+                                                )}`}
+                                            >
+                                                {formatPercentage(
+                                                    profitMargin
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

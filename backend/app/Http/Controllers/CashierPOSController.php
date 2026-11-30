@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\StockMovement;
+use App\Services\InventoryCostingService;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,11 @@ use Inertia\Response;
 
 class CashierPOSController extends Controller
 {
+    public function __construct(
+        private readonly InventoryCostingService $inventoryCostingService
+    ) {
+    }
+
     public function index(Request $request): Response
     {
         $products = Product::query()
@@ -115,34 +122,58 @@ class CashierPOSController extends Controller
                     !$product ||
                     !$product->is_active ||
                     $product->archived_at !== null ||
-                    (float) $product->price <= 0
+                    BigDecimal::of(
+                        (string) $product->price
+                    )->isLessThanOrEqualTo(0)
                 ) {
                     throw ValidationException::withMessages([
-                        'items' => 'One or more products are no longer available for sale.',
+                        'items' =>
+                            'One or more products are no longer available for sale.',
                     ]);
                 }
 
-                $quantityBefore = (int) round(
-                    (float) $product->quantity * 1000
+                $availableQuantity = BigDecimal::of(
+                    (string) $product->quantity
                 );
 
-                $quantityRequested = $quantity * 1000;
-
-                if ($quantityBefore < $quantityRequested) {
+                if ($availableQuantity->isLessThan($quantity)) {
                     throw ValidationException::withMessages([
-                        'items' => "Insufficient stock for {$product->name}. Available stock: {$product->quantity}.",
+                        'items' =>
+                            "Insufficient stock for {$product->name}. Available stock: {$product->quantity}.",
                     ]);
                 }
 
-                $unitPriceCents = (int) round(
-                    (float) $product->price * 100
-                );
+                $costing = $this->inventoryCostingService
+                    ->calculateSale(
+                        (string) $product->quantity,
+                        $product->average_cost,
+                        $quantity
+                    );
 
-                $itemSubtotalCents = $unitPriceCents * $quantity;
+                if (
+                    $costing['total_cost'] !== null &&
+                    BigDecimal::of($costing['total_cost'])
+                        ->isGreaterThan('9999999999999999.99')
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' =>
+                            "The inventory cost for {$product->name} exceeds the maximum supported amount.",
+                    ]);
+                }
+
+                $unitPriceCents = BigDecimal::of(
+                    (string) $product->price
+                )
+                    ->multipliedBy(100)
+                    ->toInt();
+
+                $itemSubtotalCents =
+                    $unitPriceCents * $quantity;
 
                 if ($itemSubtotalCents > 999999999999) {
                     throw ValidationException::withMessages([
-                        'items' => "The subtotal for {$product->name} exceeds the maximum supported amount.",
+                        'items' =>
+                            "The subtotal for {$product->name} exceeds the maximum supported amount.",
                     ]);
                 }
 
@@ -150,36 +181,46 @@ class CashierPOSController extends Controller
 
                 if ($subtotalCents > 999999999999) {
                     throw ValidationException::withMessages([
-                        'items' => 'The transaction exceeds the maximum supported amount.',
+                        'items' =>
+                            'The transaction exceeds the maximum supported amount.',
                     ]);
                 }
 
                 $orderItems[] = [
                     'product' => $product,
+
                     'quantity' => $quantity,
-                    'unit_price' => $unitPriceCents / 100,
-                    'subtotal' => $itemSubtotalCents / 100,
-                    'quantity_before' => $quantityBefore / 1000,
-                    'quantity_after' => (
-                        $quantityBefore - $quantityRequested
-                    ) / 1000,
+
+                    'unit_price' =>
+                        $this->formatCents($unitPriceCents),
+
+                    'subtotal' =>
+                        $this->formatCents($itemSubtotalCents),
+
+                    'costing' => $costing,
                 ];
             }
 
             $discountCents = 0;
-            $totalCents = $subtotalCents - $discountCents;
 
-            $amountReceivedCents = (int) round(
-                (float) $validated['amount_received'] * 100
-            );
+            $totalCents =
+                $subtotalCents - $discountCents;
+
+            $amountReceivedCents = BigDecimal::of(
+                (string) $validated['amount_received']
+            )
+                ->multipliedBy(100)
+                ->toInt();
 
             if ($amountReceivedCents < $totalCents) {
                 throw ValidationException::withMessages([
-                    'amount_received' => 'The cash received is insufficient.',
+                    'amount_received' =>
+                        'The cash received is insufficient.',
                 ]);
             }
 
-            $changeCents = $amountReceivedCents - $totalCents;
+            $changeCents =
+                $amountReceivedCents - $totalCents;
 
             $transactionNumber = 'POS-' . Str::ulid();
 
@@ -188,9 +229,16 @@ class CashierPOSController extends Controller
             $order = Order::create([
                 'transaction_number' => $transactionNumber,
                 'user_id' => $userId,
-                'subtotal' => $subtotalCents / 100,
-                'discount_amount' => $discountCents / 100,
-                'total_amount' => $totalCents / 100,
+
+                'subtotal' =>
+                    $this->formatCents($subtotalCents),
+
+                'discount_amount' =>
+                    $this->formatCents($discountCents),
+
+                'total_amount' =>
+                    $this->formatCents($totalCents),
+
                 'status' => 'completed',
                 'completed_at' => $transactionTime,
                 'notes' => null,
@@ -198,6 +246,7 @@ class CashierPOSController extends Controller
 
             foreach ($orderItems as $item) {
                 $product = $item['product'];
+                $costing = $item['costing'];
 
                 $orderItem = OrderItem::create([
                     'order_id' => $order->id,
@@ -206,7 +255,15 @@ class CashierPOSController extends Controller
                     'product_sku' => $product->sku,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
-                    'subtotal' => $item['subtotal'],
+
+                    'unit_cost' =>
+                        $costing['unit_cost'],
+
+                    'subtotal' =>
+                        $item['subtotal'],
+
+                    'total_cost' =>
+                        $costing['total_cost'],
                 ]);
 
                 $receiptItems[] = [
@@ -219,16 +276,40 @@ class CashierPOSController extends Controller
                     'subtotal' => (float) $orderItem->subtotal,
                 ];
 
-                $product->quantity = $item['quantity_after'];
+                $product->quantity =
+                    $costing['quantity_after'];
+
+                $product->average_cost =
+                    $costing['average_cost_after'];
+
                 $product->save();
 
                 StockMovement::create([
                     'product_id' => $product->id,
                     'user_id' => $userId,
                     'type' => 'sale',
-                    'quantity_change' => -$item['quantity'],
-                    'quantity_before' => $item['quantity_before'],
-                    'quantity_after' => $item['quantity_after'],
+
+                    'quantity_change' =>
+                        $costing['quantity_change'],
+
+                    'quantity_before' =>
+                        $costing['quantity_before'],
+
+                    'quantity_after' =>
+                        $costing['quantity_after'],
+
+                    'unit_cost' =>
+                        $costing['unit_cost'],
+
+                    'total_cost' =>
+                        $costing['total_cost'],
+
+                    'average_cost_before' =>
+                        $costing['average_cost_before'],
+
+                    'average_cost_after' =>
+                        $costing['average_cost_after'],
+
                     'reference_type' => 'order',
                     'reference_id' => $order->id,
                     'reason' => 'POS Sale - ' . $transactionNumber,
@@ -239,9 +320,16 @@ class CashierPOSController extends Controller
                 'order_id' => $order->id,
                 'received_by' => $userId,
                 'payment_method' => 'cash',
-                'amount' => $totalCents / 100,
-                'amount_received' => $amountReceivedCents / 100,
-                'change_amount' => $changeCents / 100,
+
+                'amount' =>
+                    $this->formatCents($totalCents),
+
+                'amount_received' =>
+                    $this->formatCents($amountReceivedCents),
+
+                'change_amount' =>
+                    $this->formatCents($changeCents),
+
                 'reference_number' => null,
                 'status' => 'paid',
                 'paid_at' => $transactionTime,
@@ -256,9 +344,11 @@ class CashierPOSController extends Controller
                 'payment_method' => $payment->payment_method,
                 'payment_status' => $payment->status,
                 'items' => $receiptItems,
+
                 'items_count' => array_sum(
                     array_column($receiptItems, 'quantity')
                 ),
+
                 'subtotal' => (float) $order->subtotal,
                 'discount_amount' => (float) $order->discount_amount,
                 'total_amount' => (float) $order->total_amount,
@@ -272,5 +362,18 @@ class CashierPOSController extends Controller
             'message' => 'Sale completed successfully.',
             'order' => $result,
         ], 201);
+    }
+
+    private function formatCents(int $amount): string
+    {
+        $whole = intdiv($amount, 100);
+        $fraction = $amount % 100;
+
+        return $whole . '.' . str_pad(
+            (string) $fraction,
+            2,
+            '0',
+            STR_PAD_LEFT
+        );
     }
 }

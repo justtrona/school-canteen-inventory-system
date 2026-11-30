@@ -27,6 +27,7 @@ class Product extends Model
         'image_path',
         'description',
         'purchase_cost',
+        'average_cost',
         'price',
         'unit_of_measure',
         'reorder_level',
@@ -37,6 +38,7 @@ class Product extends Model
     {
         return [
             'purchase_cost' => 'decimal:2',
+            'average_cost' => 'decimal:6',
             'price' => 'decimal:2',
             'quantity' => 'decimal:3',
             'reorder_level' => 'decimal:3',
