@@ -146,7 +146,7 @@ export default function Sidebar() {
             items: [
                 {
                     name: "Inventory Reports",
-                    path: "/inventory/reports",
+                    path: "/reports/inventory",
                     icon: Boxes,
                 },
                 {
@@ -195,14 +195,29 @@ export default function Sidebar() {
         .map((group) => ({
             ...group,
             items: group.items.filter(
-                (item) => !item.superadminOnly || isSuperadmin
+                (item) =>
+                    !item.superadminOnly || isSuperadmin
             ),
         }))
         .filter((group) => group.items.length > 0);
 
+    const currentPath = url
+        .split("?")[0]
+        .split("#")[0]
+        .replace(/\/+$/, "") || "/";
+
+    const activeMenuPath = visibleMenuItems
+        .flatMap((group) => group.items)
+        .map((item) => item.path)
+        .filter(
+            (path) =>
+                currentPath === path ||
+                currentPath.startsWith(`${path}/`)
+        )
+        .sort((first, second) => second.length - first.length)[0];
+
     const isActive = (path) => {
-        const currentPath = url.split("?")[0];
-        return currentPath === path;
+        return activeMenuPath === path;
     };
 
     return (
@@ -216,6 +231,7 @@ export default function Sidebar() {
 
                 <div className="sc-sidebar-brand">
                     <h2>School Canteen</h2>
+
                     <p>
                         {isCashier
                             ? "Cashier System"

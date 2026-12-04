@@ -1,13 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
+
+const validPeriods = [
+    "daily",
+    "weekly",
+    "monthly",
+    "yearly",
+    "custom",
+    "all",
+];
+
+const navigablePeriods = [
+    "daily",
+    "weekly",
+    "monthly",
+    "yearly",
+];
 
 export default function useSalesFilters(
     filters = {},
     reportingPeriod = {}
 ) {
     const currentSearch = filters.search ?? "";
-    const currentPeriod = filters.period ?? "daily";
-    const currentDate = filters.date ?? "";
+
+    const currentPeriod = validPeriods.includes(
+        filters.period
+    )
+        ? filters.period
+        : "daily";
+
+    const currentDate =
+        filters.date ||
+        reportingPeriod.date ||
+        reportingPeriod.today ||
+        "";
+
     const currentFrom = filters.date_from ?? "";
     const currentTo = filters.date_to ?? "";
 
@@ -16,12 +43,16 @@ export default function useSalesFilters(
     const [dateTo, setDateTo] = useState(currentTo);
     const [isLoading, setIsLoading] = useState(false);
 
+    const requestInProgress = useRef(false);
+
     useEffect(() => {
         setSearch(currentSearch);
+    }, [currentSearch]);
+
+    useEffect(() => {
         setDateFrom(currentFrom);
         setDateTo(currentTo);
     }, [
-        currentSearch,
         currentPeriod,
         currentDate,
         currentFrom,
@@ -29,16 +60,20 @@ export default function useSalesFilters(
     ]);
 
     const visitSales = (params) => {
+        if (requestInProgress.current) {
+            return;
+        }
+
+        requestInProgress.current = true;
+        setIsLoading(true);
+
         router.get("/sales", params, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
 
-            onStart: () => {
-                setIsLoading(true);
-            },
-
             onFinish: () => {
+                requestInProgress.current = false;
                 setIsLoading(false);
             },
         });
@@ -55,7 +90,9 @@ export default function useSalesFilters(
             period,
         };
 
-        const normalizedSearch = searchValue.trim();
+        const normalizedSearch = String(
+            searchValue ?? ""
+        ).trim();
 
         if (normalizedSearch) {
             params.search = normalizedSearch;
@@ -80,11 +117,12 @@ export default function useSalesFilters(
         const period =
             typeof value === "string"
                 ? value
-                : value.target.value;
+                : value?.target?.value;
 
         if (
+            !validPeriods.includes(period) ||
             period === currentPeriod ||
-            isLoading
+            requestInProgress.current
         ) {
             return;
         }
@@ -97,8 +135,16 @@ export default function useSalesFilters(
             visitSales(
                 buildParams({
                     period,
-                    from: currentFrom || today,
-                    to: currentTo || today,
+
+                    from:
+                        reportingPeriod.startDate ||
+                        currentFrom ||
+                        today,
+
+                    to:
+                        reportingPeriod.endDate ||
+                        currentTo ||
+                        today,
                 })
             );
 
@@ -119,13 +165,13 @@ export default function useSalesFilters(
         const date =
             typeof value === "string"
                 ? value
-                : value.target.value;
+                : value?.target?.value;
 
         if (
             !date ||
-            isLoading ||
-            currentPeriod === "custom" ||
-            currentPeriod === "all"
+            date === currentDate ||
+            requestInProgress.current ||
+            !navigablePeriods.includes(currentPeriod)
         ) {
             return;
         }
@@ -140,7 +186,7 @@ export default function useSalesFilters(
     const handlePreviousPeriod = () => {
         if (
             !reportingPeriod.previousDate ||
-            isLoading
+            requestInProgress.current
         ) {
             return;
         }
@@ -153,7 +199,7 @@ export default function useSalesFilters(
     const handleNextPeriod = () => {
         if (
             !reportingPeriod.nextDate ||
-            isLoading
+            requestInProgress.current
         ) {
             return;
         }
@@ -164,9 +210,18 @@ export default function useSalesFilters(
     };
 
     const handleToday = () => {
+        const today = reportingPeriod.today;
+
         if (
-            !reportingPeriod.today ||
-            isLoading
+            !today ||
+            requestInProgress.current
+        ) {
+            return;
+        }
+
+        if (
+            currentPeriod === "daily" &&
+            currentDate === today
         ) {
             return;
         }
@@ -174,7 +229,7 @@ export default function useSalesFilters(
         visitSales(
             buildParams({
                 period: "daily",
-                date: reportingPeriod.today,
+                date: today,
                 from: "",
                 to: "",
             })
@@ -187,38 +242,30 @@ export default function useSalesFilters(
         dateFrom > dateTo
     );
 
+    const hasPendingDateChanges = Boolean(
+        dateFrom !== currentFrom ||
+        dateTo !== currentTo
+    );
+
     const handleSubmit = (event) => {
         event?.preventDefault();
 
-        if (isLoading) {
+        if (requestInProgress.current) {
             return;
         }
 
-        const datesChanged =
-            dateFrom !== currentFrom ||
-            dateTo !== currentTo;
+        const normalizedSearch = search.trim();
 
-        const useCustomRange =
-            currentPeriod === "custom" ||
-            datesChanged;
-
-        if (
-            useCustomRange &&
-            invalidDateRange
-        ) {
+        if (normalizedSearch === currentSearch) {
+            setSearch(normalizedSearch);
             return;
         }
+
+        setSearch(normalizedSearch);
 
         visitSales(
             buildParams({
-                searchValue: search,
-
-                period: useCustomRange
-                    ? "custom"
-                    : currentPeriod,
-
-                from: dateFrom,
-                to: dateTo,
+                searchValue: normalizedSearch,
             })
         );
     };
@@ -227,10 +274,17 @@ export default function useSalesFilters(
         event?.preventDefault();
 
         if (
-            isLoading ||
+            requestInProgress.current ||
             invalidDateRange ||
             !dateFrom ||
             !dateTo
+        ) {
+            return;
+        }
+
+        if (
+            currentPeriod === "custom" &&
+            !hasPendingDateChanges
         ) {
             return;
         }
@@ -245,13 +299,15 @@ export default function useSalesFilters(
     };
 
     const clearFilters = () => {
-        if (isLoading) {
+        if (requestInProgress.current) {
             return;
         }
 
         setSearch("");
-        setDateFrom(currentFrom);
-        setDateTo(currentTo);
+
+        if (!currentSearch) {
+            return;
+        }
 
         visitSales(
             buildParams({
@@ -261,34 +317,18 @@ export default function useSalesFilters(
     };
 
     const resetReportingPeriod = () => {
-        if (isLoading) {
-            return;
-        }
-
-        setSearch("");
-        setDateFrom("");
-        setDateTo("");
-
-        visitSales({
-            period: "daily",
-        });
+        handleToday();
     };
 
     const hasActiveFilters = Boolean(
-        currentSearch ||
-        dateFrom !== currentFrom ||
-        dateTo !== currentTo
+        currentSearch
     );
 
     const hasCustomRange =
         currentPeriod === "custom";
 
-    const canNavigatePeriods = [
-        "daily",
-        "weekly",
-        "monthly",
-        "yearly",
-    ].includes(currentPeriod);
+    const canNavigatePeriods =
+        navigablePeriods.includes(currentPeriod);
 
     const canGoPrevious = Boolean(
         canNavigatePeriods &&
@@ -331,6 +371,7 @@ export default function useSalesFilters(
 
         hasActiveFilters,
         hasCustomRange,
+        hasPendingDateChanges,
         invalidDateRange,
 
         canNavigatePeriods,

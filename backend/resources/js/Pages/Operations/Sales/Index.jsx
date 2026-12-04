@@ -46,14 +46,14 @@ export default function Index({
                             and profitability.
                         </p>
                     </div>
+                </div>
 
+                <div className="sales-content">
                     <SalesPeriodFilter
                         controls={filterControls}
                         periodOptions={periodOptions}
                     />
-                </div>
 
-                <div className="sales-content">
                     {summary.hasCompleteCost === false && (
                         <div
                             className="sales-cost-warning"
@@ -81,9 +81,7 @@ export default function Index({
                         </div>
                     )}
 
-                    <SummaryCards
-                        summary={summary}
-                    />
+                    <SummaryCards summary={summary} />
 
                     <div className="sales-analytics-grid">
                         <RevenueTrend

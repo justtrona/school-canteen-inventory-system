@@ -17,6 +17,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\CapitalController;
+use App\Http\Controllers\InventoryReportController;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -193,6 +194,11 @@ Route::middleware(['auth', 'active'])->group(function () {
             SalesController::class,
             'index'
         ])->name('sales.index');
+
+        Route::get('/reports/inventory', [
+            InventoryReportController::class,
+            'index'
+        ])->name('reports.inventory.index');
     });
 
     Route::middleware('role:cashier')->group(function () {

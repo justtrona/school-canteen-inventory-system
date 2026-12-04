@@ -1,0 +1,1898 @@
+.inventory-report-page {
+    --report-primary: #166534;
+    --report-primary-hover: #14532d;
+    --report-primary-light: #ecfdf3;
+    --report-background: #f8faf9;
+    --report-surface: #ffffff;
+    --report-border: #e5e7eb;
+    --report-text: #1f2937;
+    --report-muted: #6b7280;
+    --report-success: #15803d;
+    --report-danger: #dc2626;
+    --report-warning: #b45309;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+    padding: 24px;
+    color: var(--report-text);
+    box-sizing: border-box;
+}
+
+.inventory-report-page *,
+.inventory-report-page *::before,
+.inventory-report-page *::after {
+    box-sizing: border-box;
+}
+
+.inventory-report-page button,
+.inventory-report-page input,
+.inventory-report-page select {
+    font: inherit;
+}
+
+.inventory-report-page button {
+    cursor: pointer;
+}
+
+.inventory-report-page button:disabled {
+    cursor: not-allowed;
+}
+
+.inventory-report-page button:focus-visible,
+.inventory-report-page input:focus-visible,
+.inventory-report-page select:focus-visible {
+    outline: 2px solid #16a34a;
+    outline-offset: 2px;
+}
+
+/* Page Header */
+
+.inventory-report-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.inventory-report-page-heading {
+    min-width: 0;
+}
+
+.inventory-report-page-heading h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.6px;
+    color: #1f2937;
+}
+
+.inventory-report-page-heading p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--report-muted);
+}
+
+.inventory-report-page-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    flex-shrink: 0;
+}
+
+.inventory-report-current-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 13px;
+    border: 1px solid var(--report-border);
+    border-radius: 8px;
+    background: var(--report-surface);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: #4b5563;
+}
+
+.inventory-report-current-date svg {
+    color: var(--report-primary);
+    flex-shrink: 0;
+}
+
+/* Report Tabs */
+
+.inventory-report-tabs-container {
+    width: 100%;
+    min-width: 0;
+    border-bottom: 1px solid var(--report-border);
+}
+
+.inventory-report-tabs {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.inventory-report-tab {
+    position: relative;
+    flex-shrink: 0;
+    padding: 12px 2px 15px;
+    border: 0;
+    background: transparent;
+    color: var(--report-muted);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+        color 0.18s ease,
+        background-color 0.18s ease;
+}
+
+.inventory-report-tab::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
+    content: "";
+}
+
+.inventory-report-tab:hover:not(:disabled) {
+    color: var(--report-primary);
+}
+
+.inventory-report-tab.active {
+    color: var(--report-primary);
+    font-weight: 600;
+}
+
+.inventory-report-tab.active::after {
+    background: var(--report-primary);
+}
+
+.inventory-report-tab:disabled {
+    opacity: 0.65;
+}
+
+/* Content */
+
+.inventory-report-content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+    transition: opacity 0.2s ease;
+}
+
+.inventory-report-content-loading {
+    opacity: 0.65;
+}
+
+.inventory-report-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--report-border);
+    border-radius: 12px;
+    background: var(--report-surface);
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.025);
+}
+
+/* Summary Cards */
+
+.inventory-report-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+
+.inventory-report-summary-stock-in {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.inventory-report-summary-stock-movements {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.inventory-report-summary-stock-movements
+    .inventory-report-summary-card {
+    grid-column: span 3;
+}
+
+.inventory-report-summary-stock-movements
+    .inventory-report-summary-card:nth-child(n + 5) {
+    grid-column: span 4;
+}
+
+.inventory-report-summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    min-width: 0;
+    min-height: 130px;
+    padding: 18px;
+    border: 1px solid var(--report-border);
+    border-radius: 11px;
+    background: var(--report-surface);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.025);
+}
+
+.inventory-report-summary-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.inventory-report-summary-label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #64748b;
+}
+
+.inventory-report-summary-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 9px;
+}
+
+.inventory-report-summary-value {
+    margin: 0;
+    font-size: clamp(19px, 1.7vw, 25px);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    color: var(--report-text);
+}
+
+.inventory-report-summary-description {
+    margin: auto 0 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--report-muted);
+}
+
+.inventory-report-icon-green {
+    background: #e8f5ec;
+    color: #15803d;
+}
+
+.inventory-report-icon-blue {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.inventory-report-icon-teal {
+    background: #e6f7f3;
+    color: #0f766e;
+}
+
+.inventory-report-icon-orange {
+    background: #fff4e5;
+    color: #b45309;
+}
+
+.inventory-report-icon-red {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.inventory-report-icon-purple {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+/* Report Section */
+
+.inventory-report-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding: 22px;
+}
+
+.inventory-report-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.inventory-report-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+
+.inventory-report-section-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--report-primary-light);
+    color: var(--report-primary);
+}
+
+.inventory-report-section-icon-warning {
+    background: #fff7ed;
+    color: #b45309;
+}
+
+.inventory-report-section-heading h2 {
+    margin: 0 0 5px;
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--report-text);
+}
+
+.inventory-report-section-heading p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--report-muted);
+}
+
+.inventory-report-header-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.inventory-report-record-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    color: #4b5563;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.inventory-report-period-label {
+    font-size: 11px;
+    color: var(--report-muted);
+    white-space: nowrap;
+}
+
+/* Filter Toolbar */
+
+.inventory-report-filter-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.inventory-report-search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 280px;
+    max-width: 420px;
+    min-width: 0;
+    margin: 0;
+}
+
+.inventory-report-search-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.inventory-report-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #9ca3af;
+}
+
+.inventory-report-search-input {
+    width: 100%;
+    height: 38px;
+    min-width: 0;
+    padding: 0 33px 0 37px;
+    border: 1px solid #dfe3e7;
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--report-text);
+    font-size: 12px;
+    outline: none;
+    transition:
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.inventory-report-search-input::placeholder {
+    color: #9ca3af;
+}
+
+.inventory-report-search-input:focus {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.09);
+}
+
+.inventory-report-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.inventory-report-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    height: 23px;
+    padding: 0;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #9ca3af;
+}
+
+.inventory-report-search-clear:hover:not(:disabled) {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.inventory-report-search-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 15px;
+    flex-shrink: 0;
+    border: 1px solid var(--report-primary);
+    border-radius: 7px;
+    background: var(--report-primary);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color 0.18s ease;
+}
+
+.inventory-report-search-submit:hover:not(:disabled) {
+    background: var(--report-primary-hover);
+}
+
+.inventory-report-filter-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.inventory-report-filter-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    color: #6b7280;
+}
+
+.inventory-report-filter-select-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.inventory-report-filter-select {
+    width: 100%;
+    min-width: 125px;
+    max-width: 190px;
+    height: 38px;
+    padding: 0 30px 0 12px;
+    appearance: none;
+    border: 1px solid #dfe3e7;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #374151;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    outline: none;
+    transition:
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.inventory-report-filter-select:focus {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.09);
+}
+
+.inventory-report-filter-chevron {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #9ca3af;
+}
+
+.inventory-report-filter-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7280;
+    white-space: nowrap;
+    transition:
+        background-color 0.18s ease,
+        color 0.18s ease;
+}
+
+.inventory-report-filter-reset:hover:not(:disabled) {
+    background: #f3f4f6;
+    color: var(--report-primary);
+}
+
+.inventory-report-filter-toolbar button:disabled,
+.inventory-report-filter-toolbar input:disabled,
+.inventory-report-filter-toolbar select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Date Range Filter */
+
+.inventory-report-date-filter {
+    position: relative;
+    min-width: 0;
+}
+
+.inventory-report-date-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #dfe3e7;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #4b5563;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
+}
+
+.inventory-report-date-trigger svg {
+    flex-shrink: 0;
+}
+
+.inventory-report-date-trigger:hover:not(:disabled) {
+    border-color: #86c99b;
+    background: #f8fcf9;
+    color: var(--report-primary);
+}
+
+.inventory-report-date-trigger.active {
+    border-color: #bbdfc5;
+    background: #f0fdf4;
+    color: var(--report-primary);
+}
+
+.inventory-report-date-dropdown {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    z-index: 60;
+    width: 310px;
+    max-width: calc(100vw - 32px);
+    padding: 17px;
+    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+    background: #ffffff;
+    box-shadow:
+        0 10px 25px rgba(15, 23, 42, 0.1),
+        0 2px 5px rgba(15, 23, 42, 0.04);
+}
+
+.inventory-report-date-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 17px;
+}
+
+.inventory-report-date-dropdown-header h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--report-text);
+}
+
+.inventory-report-date-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #9ca3af;
+}
+
+.inventory-report-date-close:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.inventory-report-date-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.inventory-report-date-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.inventory-report-date-field > span {
+    font-size: 12px;
+    font-weight: 500;
+    color: #4b5563;
+}
+
+.inventory-report-date-field input {
+    width: 100%;
+    min-width: 0;
+    height: 37px;
+    padding: 6px 8px;
+    border: 1px solid #dfe3e7;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #374151;
+    font-size: 11px;
+    outline: none;
+}
+
+.inventory-report-date-field input:focus {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.08);
+}
+
+.inventory-report-date-shortcuts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.inventory-report-date-shortcut {
+    padding: 6px 11px;
+    border: 1px solid #e5e7eb;
+    border-radius: 5px;
+    background: #f9fafb;
+    color: #4b5563;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.inventory-report-date-shortcut:hover:not(:disabled) {
+    border-color: #bbdfc5;
+    background: #f0fdf4;
+    color: var(--report-primary);
+}
+
+.inventory-report-date-dropdown-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 17px;
+    padding-top: 14px;
+    border-top: 1px solid #f0f1f3;
+}
+
+.inventory-report-filter-cancel,
+.inventory-report-filter-apply {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.inventory-report-filter-cancel {
+    border: 1px solid #dfe3e7;
+    background: #ffffff;
+    color: #4b5563;
+}
+
+.inventory-report-filter-cancel:hover {
+    background: #f9fafb;
+}
+
+.inventory-report-filter-apply {
+    border: 1px solid var(--report-primary);
+    background: var(--report-primary);
+    color: #ffffff;
+}
+
+.inventory-report-filter-apply:hover:not(:disabled) {
+    background: var(--report-primary-hover);
+}
+
+.inventory-report-filter-apply:disabled {
+    opacity: 0.45;
+}
+
+.inventory-report-filter-error {
+    margin: 10px 0 0;
+    color: var(--report-danger);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* Report Tables */
+
+.inventory-report-table-wrapper {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5d1 #f8faf9;
+}
+
+.inventory-report-table-wrapper::-webkit-scrollbar {
+    height: 7px;
+    width: 7px;
+}
+
+.inventory-report-table-wrapper::-webkit-scrollbar-track {
+    background: #f8faf9;
+}
+
+.inventory-report-table-wrapper::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #cbd5d1;
+}
+
+.inventory-report-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-size: 12px;
+    text-align: left;
+}
+
+.inventory-report-valuation-table {
+    min-width: 1250px;
+}
+
+.inventory-report-stock-in-table {
+    min-width: 1450px;
+}
+
+.inventory-report-stock-out-table {
+    min-width: 1400px;
+}
+
+.inventory-report-stock-movement-table {
+    min-width: 1750px;
+}
+
+.inventory-report-stock-alerts-table {
+    min-width: 1250px;
+}
+
+.inventory-report-table thead {
+    background: #f8faf9;
+}
+
+.inventory-report-table th {
+    padding: 13px 14px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #4b5563;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.inventory-report-table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #edf0ee;
+    color: #374151;
+    font-size: 12px;
+    line-height: 1.5;
+    vertical-align: middle;
+}
+
+.inventory-report-table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.inventory-report-table tbody tr:hover {
+    background: #fafcfb;
+}
+
+.inventory-report-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.inventory-report-table tfoot {
+    background: #f0f8f2;
+}
+
+.inventory-report-table tfoot td {
+    padding: 15px 14px;
+    border-top: 1px solid #dce9df;
+    border-bottom: 0;
+    font-weight: 650;
+    white-space: nowrap;
+    color: #166534;
+}
+
+.inventory-report-total-label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.inventory-report-category-cell,
+.inventory-report-supplier-cell,
+.inventory-report-processed-by,
+.inventory-report-date-cell {
+    white-space: nowrap;
+}
+
+.inventory-report-quantity-cell,
+.inventory-report-reorder-cell,
+.inventory-report-cost-cell,
+.inventory-report-price-cell,
+.inventory-report-amount-cell,
+.inventory-report-profit-cell {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.inventory-report-quantity-cell {
+    font-weight: 500;
+}
+
+.inventory-report-amount-cell,
+.inventory-report-profit-cell {
+    font-weight: 600;
+}
+
+.inventory-report-reorder-cell {
+    color: #6b7280;
+}
+
+.inventory-report-reason-cell {
+    min-width: 140px;
+    max-width: 230px;
+}
+
+.inventory-report-reason-cell > span {
+    display: block;
+    max-width: 230px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Product Information */
+
+.inventory-report-product-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 170px;
+}
+
+.inventory-report-product-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 37px;
+    height: 37px;
+    flex-shrink: 0;
+    border: 1px solid #e7eee9;
+    border-radius: 8px;
+    background: #f3f7f4;
+    color: #6b8b75;
+    overflow: hidden;
+}
+
+.inventory-report-product-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: inherit;
+}
+
+.inventory-report-product-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.inventory-report-product-name {
+    color: #1f2937;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.inventory-report-product-sku {
+    color: #9ca3af;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+/* Transaction References */
+
+.inventory-report-reference-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 100px;
+}
+
+.inventory-report-reference-number {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--report-primary);
+    white-space: nowrap;
+}
+
+.inventory-report-reference-detail {
+    font-size: 10px;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+
+.inventory-report-incomplete-cost {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    background: #fff7ed;
+    color: #b45309;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Stock Status */
+
+.inventory-report-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.inventory-report-status-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.inventory-report-status-in-stock {
+    background: #eaf7ee;
+    color: #15803d;
+}
+
+.inventory-report-status-low-stock {
+    background: #fff4e5;
+    color: #b45309;
+}
+
+.inventory-report-status-out-of-stock {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.inventory-report-status-archived {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.inventory-report-status-default {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+/* Movement Types */
+
+.inventory-report-movement-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 25px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.inventory-report-movement-badge svg {
+    flex-shrink: 0;
+}
+
+.inventory-report-movement-in {
+    background: #eaf7ee;
+    color: #15803d;
+}
+
+.inventory-report-movement-out {
+    background: #fff4e5;
+    color: #b45309;
+}
+
+.inventory-report-movement-sale {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.inventory-report-movement-default {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+/* Financial Values */
+
+.inventory-report-page .inventory-report-value-positive {
+    color: var(--report-success);
+}
+
+.inventory-report-page .inventory-report-value-negative {
+    color: var(--report-danger);
+}
+
+.inventory-report-page .inventory-report-value-warning {
+    color: var(--report-warning);
+}
+
+.inventory-report-page .inventory-report-value-unavailable {
+    color: #9ca3af;
+}
+
+.inventory-report-page .inventory-report-value-default {
+    color: var(--report-text);
+}
+
+/* Report Totals */
+
+.inventory-report-valuation-totals,
+.inventory-report-movement-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.inventory-report-total-item {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e5ebe7;
+    border-radius: 8px;
+    background: #f8fbf9;
+}
+
+.inventory-report-total-item > span {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #6b7280;
+}
+
+.inventory-report-total-item > strong {
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    color: #1f2937;
+}
+
+/* Stock Alerts */
+
+.inventory-report-alert-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.inventory-report-alert-summary-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 15px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.inventory-report-alert-summary-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    border-radius: 9px;
+}
+
+.inventory-report-alert-summary-item > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.inventory-report-alert-summary-item span {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.inventory-report-alert-summary-item strong {
+    font-size: 21px;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.inventory-report-alert-summary-item small {
+    font-size: 10px;
+    line-height: 1.5;
+    color: #9ca3af;
+}
+
+.inventory-report-stock-level-cell {
+    min-width: 155px;
+}
+
+.inventory-report-stock-level {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 125px;
+}
+
+.inventory-report-stock-level-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.inventory-report-stock-level-label strong {
+    font-weight: 600;
+}
+
+.inventory-report-stock-level-label > span {
+    color: #9ca3af;
+}
+
+.inventory-report-stock-level-track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #e5e7eb;
+}
+
+.inventory-report-stock-level-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.25s ease;
+}
+
+.inventory-report-stock-level-out {
+    background: #dc2626;
+}
+
+.inventory-report-stock-level-low {
+    background: #f59e0b;
+}
+
+.inventory-report-stock-level-normal {
+    background: #16a34a;
+}
+
+.inventory-report-priority {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.inventory-report-priority-high {
+    color: #dc2626;
+}
+
+.inventory-report-priority-medium {
+    color: #b45309;
+}
+
+.inventory-report-priority-normal {
+    color: #6b7280;
+}
+
+/* Warnings and Errors */
+
+.inventory-report-warning,
+.inventory-report-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 15px;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: #fffaf0;
+    color: #b45309;
+}
+
+.inventory-report-error {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.inventory-report-warning > svg,
+.inventory-report-error > svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.inventory-report-warning strong,
+.inventory-report-error strong {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.inventory-report-warning p,
+.inventory-report-error p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* Report Notes */
+
+.inventory-report-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #f9fafb;
+    color: #6b7280;
+}
+
+.inventory-report-note > svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: #6b7280;
+}
+
+.inventory-report-note strong {
+    color: #4b5563;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.inventory-report-note p {
+    margin: 5px 0 0;
+    color: #6b7280;
+    font-size: 11px;
+    line-height: 1.75;
+}
+
+/* Empty States */
+
+.inventory-report-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    padding: 36px 20px;
+    text-align: center;
+}
+
+.inventory-report-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 66px;
+    height: 66px;
+    margin-bottom: 17px;
+    border-radius: 50%;
+    background: #f3f4f6;
+    color: #9ca3af;
+}
+
+.inventory-report-empty-icon-success {
+    background: #ecfdf3;
+    color: #16a34a;
+}
+
+.inventory-report-empty-state h3 {
+    margin: 0 0 8px;
+    color: #374151;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.inventory-report-empty-state p {
+    max-width: 390px;
+    margin: 0;
+    color: #9ca3af;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* Pagination */
+
+.inventory-report-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 15px 22px;
+    border-top: 1px solid #edf0ee;
+}
+
+.inventory-report-pagination-info {
+    color: #6b7280;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.inventory-report-pagination-info strong {
+    color: #374151;
+    font-weight: 600;
+}
+
+.inventory-report-pagination-controls,
+.inventory-report-pagination-pages {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.inventory-report-pagination-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 33px;
+    height: 33px;
+    padding: 0 9px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #4b5563;
+    font-size: 12px;
+    font-weight: 500;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
+}
+
+.inventory-report-pagination-button:hover:not(:disabled) {
+    border-color: #bbdfc5;
+    background: #f0fdf4;
+    color: var(--report-primary);
+}
+
+.inventory-report-pagination-button.active,
+.inventory-report-pagination-button.active:disabled {
+    border-color: var(--report-primary);
+    background: var(--report-primary);
+    color: #ffffff;
+    opacity: 1;
+    font-weight: 600;
+    cursor: default;
+}
+
+.inventory-report-pagination-button:disabled {
+    background: #f9fafb;
+    color: #9ca3af;
+    opacity: 0.6;
+}
+
+.inventory-report-pagination-navigation {
+    width: 33px;
+    padding: 0;
+}
+
+.inventory-report-pagination-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 21px;
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.inventory-report-pagination-mobile-page {
+    display: none;
+    color: #6b7280;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Loading */
+
+.inventory-report-loading-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--report-primary);
+    white-space: nowrap;
+}
+
+.inventory-report-loading-spinner {
+    animation: inventory-report-spin 0.8s linear infinite;
+}
+
+@keyframes inventory-report-spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive Layout */
+
+@media (max-width: 1500px) {
+    .inventory-report-summary-stock-in {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .inventory-report-summary-stock-in
+        .inventory-report-summary-card {
+        grid-column: span 2;
+    }
+
+    .inventory-report-summary-stock-in
+        .inventory-report-summary-card:nth-child(n + 4) {
+        grid-column: span 3;
+    }
+}
+
+@media (max-width: 1200px) {
+    .inventory-report-page {
+        padding: 20px;
+        gap: 20px;
+    }
+
+    .inventory-report-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .inventory-report-summary-stock-in
+        .inventory-report-summary-card,
+    .inventory-report-summary-stock-movements
+        .inventory-report-summary-card,
+    .inventory-report-summary-stock-in
+        .inventory-report-summary-card:nth-child(n + 4),
+    .inventory-report-summary-stock-movements
+        .inventory-report-summary-card:nth-child(n + 5) {
+        grid-column: auto;
+    }
+
+    .inventory-report-summary-stock-in
+        .inventory-report-summary-card:last-child,
+    .inventory-report-summary-stock-movements
+        .inventory-report-summary-card:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .inventory-report-filter-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .inventory-report-search-form {
+        flex: none;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .inventory-report-filter-controls {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .inventory-report-date-dropdown {
+        right: auto;
+        left: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .inventory-report-page {
+        gap: 18px;
+        padding: 16px;
+    }
+
+    .inventory-report-page-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 13px;
+    }
+
+    .inventory-report-page-heading h1 {
+        font-size: 23px;
+    }
+
+    .inventory-report-page-heading p {
+        font-size: 12px;
+    }
+
+    .inventory-report-page-header-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .inventory-report-tabs {
+        gap: 22px;
+    }
+
+    .inventory-report-tab {
+        font-size: 12px;
+        padding-bottom: 13px;
+    }
+
+    .inventory-report-content {
+        gap: 18px;
+    }
+
+    .inventory-report-summary-card {
+        min-height: 120px;
+        padding: 14px;
+        gap: 9px;
+    }
+
+    .inventory-report-summary-value {
+        font-size: 21px;
+    }
+
+    .inventory-report-summary-icon {
+        width: 33px;
+        height: 33px;
+    }
+
+    .inventory-report-summary-icon svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .inventory-report-summary-label {
+        font-size: 11px;
+    }
+
+    .inventory-report-summary-description {
+        font-size: 10px;
+    }
+
+    .inventory-report-section {
+        padding: 16px;
+        gap: 17px;
+    }
+
+    .inventory-report-section-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .inventory-report-section-heading h2 {
+        font-size: 15px;
+    }
+
+    .inventory-report-section-heading p {
+        font-size: 11px;
+    }
+
+    .inventory-report-section-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .inventory-report-header-meta {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .inventory-report-filter-controls {
+        gap: 8px;
+    }
+
+    .inventory-report-filter-indicator {
+        display: none;
+    }
+
+    .inventory-report-filter-select-wrapper {
+        flex: 1 1 135px;
+    }
+
+    .inventory-report-filter-select {
+        max-width: none;
+        min-width: 0;
+    }
+
+    .inventory-report-date-filter {
+        flex: 1 1 140px;
+    }
+
+    .inventory-report-date-trigger {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .inventory-report-date-dropdown {
+        right: 0;
+        left: auto;
+    }
+
+    .inventory-report-valuation-totals,
+    .inventory-report-movement-totals {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .inventory-report-valuation-totals
+        .inventory-report-total-item:last-child,
+    .inventory-report-movement-totals
+        .inventory-report-total-item:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .inventory-report-total-item {
+        padding: 13px;
+    }
+
+    .inventory-report-total-item > strong {
+        font-size: 18px;
+    }
+
+    .inventory-report-pagination {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .inventory-report-page {
+        padding: 12px;
+        gap: 16px;
+    }
+
+    .inventory-report-page-heading h1 {
+        font-size: 21px;
+    }
+
+    .inventory-report-summary-grid {
+        gap: 9px;
+    }
+
+    .inventory-report-summary-card {
+        min-height: 118px;
+        padding: 12px;
+    }
+
+    .inventory-report-summary-card-top {
+        align-items: flex-start;
+        gap: 5px;
+    }
+
+    .inventory-report-summary-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+    }
+
+    .inventory-report-summary-icon svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .inventory-report-summary-value {
+        font-size: 18px;
+        letter-spacing: -0.3px;
+    }
+
+    .inventory-report-section {
+        padding: 13px;
+    }
+
+    .inventory-report-section-heading {
+        gap: 9px;
+    }
+
+    .inventory-report-search-form {
+        gap: 6px;
+    }
+
+    .inventory-report-search-submit {
+        padding: 0 11px;
+        font-size: 11px;
+    }
+
+    .inventory-report-filter-select-wrapper {
+        flex: 1 1 110px;
+    }
+
+    .inventory-report-filter-select {
+        font-size: 11px;
+    }
+
+    .inventory-report-date-filter {
+        flex: 1 1 100%;
+    }
+
+    .inventory-report-date-trigger {
+        font-size: 11px;
+    }
+
+    .inventory-report-date-dropdown {
+        right: 0;
+        left: 0;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .inventory-report-date-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .inventory-report-date-field input {
+        font-size: 12px;
+    }
+
+    .inventory-report-valuation-totals,
+    .inventory-report-movement-totals,
+    .inventory-report-alert-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .inventory-report-pagination {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .inventory-report-pagination-pages {
+        display: none;
+    }
+
+    .inventory-report-pagination-mobile-page {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 7px;
+    }
+
+    .inventory-report-pagination-info {
+        text-align: center;
+        font-size: 11px;
+    }
+
+    .inventory-report-pagination-button {
+        min-width: 30px;
+        height: 30px;
+    }
+
+    .inventory-report-pagination-navigation {
+        width: 30px;
+    }
+
+    .inventory-report-empty-state {
+        min-height: 220px;
+        padding: 25px 10px;
+    }
+
+    .inventory-report-note,
+    .inventory-report-warning,
+    .inventory-report-error {
+        padding: 12px;
+        gap: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .inventory-report-page *,
+    .inventory-report-page *::before,
+    .inventory-report-page *::after {
+        animation-duration: 0.01ms;
+        transition-duration: 0.01ms;
+    }
+}
